@@ -89,6 +89,13 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .mycard .del.armed{background:#ff3b30;color:#fff}
 .newcard{border:4px dashed rgba(42,35,64,.3);background:rgba(255,255,255,.5);justify-content:center;gap:6px;min-height:220px}
 .newcard .plus{font-size:64px;line-height:1;color:#2a2340}
+.volb{width:auto;min-width:64px;padding:0 12px;gap:6px;display:flex;align-items:center;font-size:15px;font-weight:700;color:#2a2340}
+.volb svg{width:30px;height:30px}
+.yaypics{display:flex;gap:18px;justify-content:center;margin:4px 0 16px;flex-wrap:wrap}
+.yaypics figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.yaypics .pic{width:min(190px,34vw);height:min(190px,34vw);border-radius:18px;background:#fff;border:3px solid #ece8f6;display:block;object-fit:contain}
+.yaypics .pic svg{width:100%;height:100%}
+.yaypics figcaption{font-size:18px;font-weight:700}
 /* draw screen */
 #draw{gap:14px}
 .paperCol{flex:1;display:flex;flex-direction:column;gap:10px}
@@ -184,7 +191,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 </section>
 
 <section id="menu" class="screen">
-  <div class="topbar"><button class="me" id="me" aria-label="Switch profile"></button></div>
+  <div class="topbar"><button class="me" id="me" aria-label="Switch profile"></button><span style="flex:1"></span><button class="round volb" id="vol2" aria-label="Volume"></button></div>
   <h1 id="menuTitle">What will Jax draw?</h1>
   <p>Tap a picture to start</p>
   <h2 class="sec">Easy pictures</h2>
@@ -224,7 +231,8 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
       <div class="say" id="say"></div>
       <button class="round lnav" id="prevL" aria-label="Previous letter"></button>
       <button class="round lnav" id="nextL" aria-label="Next letter"></button>
-      <button class="round" id="speak" aria-label="Say it again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+      <button class="round" id="speak" aria-label="Show and say it again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="round volb" id="vol" aria-label="Volume"></button>
     </div>
     <div class="stage"><div class="board" id="board">
       <canvas id="fillcv"></canvas>
@@ -252,6 +260,10 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 
 <div id="yay"><div class="yaybox">
   <h2 id="yayTitle">Great job, Jax!</h2>
+  <div class="yaypics">
+    <figure><div class="pic" id="yayPic"></div><figcaption>The picture</figcaption></figure>
+    <figure><img class="pic" id="yayMine" alt="Jax’s drawing"><figcaption id="yayMineCap">Your drawing</figcaption></figure>
+  </div>
   <div class="row">
     <button class="pill" style="background:#ff7a1a" id="colorIt">Color it in!</button>
     <button class="pill" style="background:var(--blue)" id="lines">Show lines</button>
@@ -665,10 +677,20 @@ markColor();
 const SS=window.speechSynthesis;let VOICE=null;
 function pickVoice(){try{const v=SS.getVoices().filter(x=>/^en/i.test(x.lang));const score=x=>(/premium/i.test(x.name)?100:0)+(/enhanced/i.test(x.name)?60:0)+(/en[-_]US/i.test(x.lang)?20:0)+(/\b(ava|zoe|evan|samantha|allison|susan|nicky)\b/i.test(x.name)?15:0)+(x.localService?5:0)-(/compact|eloquence|novelty|bad news|bells|bubbles|cellos|zarvox|trinoids|whisper|wobble|albert|organ|jester|superstar|grandma|grandpa|rocko|shelley|flo|reed|sandy/i.test(x.name)?200:0);VOICE=v.sort((a,b)=>score(b)-score(a))[0]||null}catch(e){}}
 if(SS){pickVoice();try{SS.onvoiceschanged=pickVoice}catch(e){}}
+
+/* volume for the voice: Loud / Medium / Quiet / Off, remembered on this iPad */
+const VOLS=[[1,'Loud'],[0.6,'Medium'],[0.3,'Quiet'],[0,'Off']];
+let volI=0;try{volI=Math.max(0,Math.min(3,+(localStorage.getItem('jaxdraws.vol')||0)))}catch(e){}
+function volIcon(){const v=VOLS[volI][0];return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>'+
+  (v===0?'<path d="M17 9l5 6M22 9l-5 6"/>':(v>=.3?'<path d="M16.5 10a3 3 0 010 4"/>':'')+(v>=.6?'<path d="M18.5 8a6 6 0 010 8"/>':'')+(v>=1?'<path d="M20.5 6a9 9 0 010 12"/>':''))+'</svg>'}
+function paintVol(){for(const id of ['vol','vol2']){const b=$(id);if(b){b.innerHTML=volIcon()+'<span>'+VOLS[volI][1]+'</span>';b.setAttribute('aria-label','Volume: '+VOLS[volI][1])}}}
+function cycleVol(){volI=(volI+1)%VOLS.length;try{localStorage.setItem('jaxdraws.vol',volI)}catch(e){}paintVol();
+  if(VOLS[volI][0]>0)speak(VOLS[volI][1]);else{try{speechSynthesis.cancel()}catch(e){}}}
 function speak(t){
+  if(typeof VOLS!=='undefined'&&VOLS[volI][0]===0)return;
   if(!SS){noVoice();return}
   try{
-    const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=.9;u.pitch=1;u.volume=1;
+    const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=.9;u.pitch=1;u.volume=VOLS[volI][0];
     const go=()=>{try{SS.resume();SS.speak(u)}catch(e){noVoice()}};
     /* the first word is spoken straight from the tap, which unlocks speech on iPad; later ones wait a beat after cancel */
     if(SS.speaking||SS.pending){SS.cancel();setTimeout(go,120)}else go();
@@ -721,10 +743,18 @@ function playLine(){
   anim=requestAnimationFrame(tick);
 }
 
+function yayPics(){
+  $('yayPic').innerHTML=`<svg viewBox="0 0 400 400"><path d="${esc(lesson.steps.map(st=>st[1]).join(' '))}" fill="none" stroke="#2a2340" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  try{const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,400);
+    x.drawImage(fcv,0,0,400,400);x.drawImage(cv,0,0,400,400);$('yayMine').src=c.toDataURL('image/png');$('yayMine').style.display=''}catch(e){$('yayMine').style.display='none'}
+  $('yayMineCap').textContent=P().name+'’s drawing';
+}
 function celebrate(colored){
+  yayPics();
   if(colored){$('yay').classList.add('on');$('colorIt').textContent='Keep coloring';$('lines').textContent='Hide lines';speak('Beautiful, '+P().name+'! I love your colors!');return}
   $('colorIt').textContent='Color it in!';
-  guide.classList.add('hide');$('lines').textContent='Show lines';
+  cancelAnimationFrame(anim);guide.classList.remove('hide');$('lines').textContent='Hide lines';
+  guide.innerHTML=lesson.steps.map(st=>`<path class="ink" d="${st[1]}"/>`).join('');
   {const p=P();p.done=p.done||{};p.done[K(lesson)]=1;save();renderMenu()}
   $('yay').classList.add('on');const NM=P().name;speak(lesson.letter?'Great job '+NM+'! You made the letter '+SAY(lesson.letter)+'!':'Great job '+NM+'! You drew '+(lesson.called||('a'+(/^[aeiou]/i.test(lesson.name)?'n ':' ')+lesson.name.toLowerCase()))+'!');
   const r=$('board').getBoundingClientRect();
@@ -778,6 +808,7 @@ function startColoring(){
 }
 function stopColoring(){coloring=false;$('ctools').hidden=true}
 $('colorIt').onclick=startColoring;
+$('vol').onclick=cycleVol;$('vol2').onclick=cycleVol;paintVol();
 $('next').onclick=()=>{if(coloring){celebrate(true);return}if(step<lesson.steps.length-1){step++;renderStep()}else celebrate()};
 $('back').onclick=()=>{if(step>0){step--;renderStep()}};
 $('speak').onclick=()=>{speak(lesson.steps[step][0]);playLine()};
