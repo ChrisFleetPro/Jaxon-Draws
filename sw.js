@@ -1,5 +1,5 @@
 /* Jax Draws offline cache. Bump VERSION whenever index.html changes so iPads pick up the update. */
-const VERSION = 'jax-draws-v5';
+const VERSION = 'jax-draws-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
