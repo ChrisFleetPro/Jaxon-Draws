@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jax Draws</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Jax Draws">
+<meta name="theme-color" content="#ffd23f">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, huge and simple — made for a 5-year-old's finger.
+   IDEA: a crayon box and a sheet of paper on a sunny table.
+   PICTURE: the drawing paper itself, as large as the screen allows.
+   COLOUR and TYPE: sunny yellow table, sky-blue buttons, red accent; Fredoka rounded.
+   LAYOUT: paper left + crayons right in landscape; paper top + crayons below in portrait. */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1d2140);--ink:light-dark(#2a2340,#fff6d8);--panel:light-dark(#fff3c4,#2a2f57);--blue:#2f80ed;--red:#ff4d4d;--green:#22b573;--guide:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.3 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;overflow:hidden;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.screen{position:fixed;inset:0;display:none;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+/* menu */
+#menu{flex-direction:column;align-items:center;overflow-y:auto}
+#menu h1{font-size:clamp(36px,6vw,56px);line-height:1.05;margin:12px 0 4px;font-weight:700}
+#menu p{margin:0 0 20px;font-size:20px;opacity:.85}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;width:min(900px,100%)}
+@media (max-width:600px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:#fff;border-radius:28px;padding:14px 14px 10px;box-shadow:0 8px 0 rgba(0,0,0,.15);display:flex;flex-direction:column;align-items:center;transition:transform .15s}
+.card:active{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.card svg{width:100%;aspect-ratio:1;display:block}
+.card span{color:#2a2340;font-size:26px;font-weight:700;margin-top:4px}
+.sec{font-size:clamp(30px,4.5vw,44px);margin:30px 0 12px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;width:min(900px,100%);padding-bottom:30px}
+.tile{aspect-ratio:1;border-radius:22px;background:#fff;color:#2a2340;font-size:52px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.tile:nth-child(4n+1){color:#ff3b30}.tile:nth-child(4n+2){color:#2f80ed}.tile:nth-child(4n+3){color:#22a35a}.tile:nth-child(4n){color:#8e44ad}
+.tile:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.tile.picked{background:#2f80ed;color:#fff!important;outline:6px solid #fff;outline-offset:-2px;transform:scale(1.18);z-index:1;position:relative;animation:wiggle 1.2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:scale(1.18) rotate(0)}25%{transform:scale(1.22) rotate(-5deg)}75%{transform:scale(1.22) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.tile.picked{animation:none}}
+/* profiles */
+#who,#edit{flex-direction:column;align-items:center;overflow-y:auto}
+#who h1,#edit h1{font-size:clamp(36px,6vw,56px);line-height:1.05;margin:16px 0 22px;font-weight:700}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px;width:min(900px,100%)}
+.person{position:relative;background:#fff;color:#2a2340;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.person .pick{width:100%;background:none;padding:22px 12px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:30px;font-weight:700;color:#2a2340;border-radius:28px}
+.person .pick:active{transform:translateY(5px)}
+.person .ed{position:absolute;top:10px;right:10px;height:44px;padding:0 14px;border-radius:22px;background:#efecfa;color:#2a2340;font-size:16px;font-weight:700}
+.person .av{width:120px;height:120px}
+.add .pick{border:4px dashed rgba(42,35,64,.3);border-radius:28px;height:100%;justify-content:center;font-size:26px;min-height:220px}
+.add{background:rgba(255,255,255,.45)}
+.plus{font-size:64px;line-height:1}
+.av{display:grid;place-items:center;border-radius:50%;flex:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.av svg{width:70%;height:70%}
+.topbar{width:min(900px,100%);display:flex;margin-top:4px}
+.me{display:flex;align-items:center;gap:10px;background:#fff;color:#2a2340;border-radius:40px;padding:6px 20px 6px 6px;font-size:22px;font-weight:700;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.me .av{width:54px;height:54px}.me small{font-size:15px;font-weight:500;opacity:.65}
+.pform{width:min(640px,100%);background:#fff;color:#2a2340;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 0 rgba(0,0,0,.15);margin-bottom:30px}
+.pform label,.lbl{font-size:22px;font-weight:700;margin-top:6px}
+.pform input{font:inherit;font-size:28px;padding:12px 16px;border:3px solid #dcd8ea;border-radius:16px;color:#2a2340;background:#fff;-webkit-user-select:text;user-select:text}
+.pform input:focus{outline:none;border-color:#2f80ed}
+.pform input.bad{border-color:#ff3b30}
+.swatches{display:flex;flex-wrap:wrap;gap:14px}.swatches button{width:60px;height:60px;border-radius:50%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}.avs button{aspect-ratio:1;border-radius:18px;background:#f4f2fb;padding:8px}.avs svg{width:100%;height:100%}
+.swatches .on,.avs .on{outline:5px solid #2f80ed;outline-offset:3px}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.row2 .pill{height:60px;font-size:20px;padding:0 22px}
+.card,.tile{position:relative}
+.got{position:absolute;top:8px;right:8px;width:36px;height:36px;background:#ffb800;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.tile .got{top:4px;right:4px;width:24px;height:24px}
+/* make your own */
+#make{gap:14px}
+.tray.mk{width:300px;gap:10px}
+.mkin{font:inherit;font-size:20px;padding:10px 14px;border:3px solid #dcd8ea;border-radius:14px;color:#2a2340;background:#fff;width:100%;-webkit-user-select:text;user-select:text}
+.mkin:focus{outline:none;border-color:#2f80ed}.mkin.bad{border-color:#ff3b30}.mkin:disabled{opacity:.45}
+.mkcount{font-size:18px;color:#2a2340;background:#fff;border-radius:14px;padding:10px 12px}
+.tool:disabled{opacity:.4}
+@media (orientation:portrait){.tray.mk{width:auto;flex-direction:column;align-items:stretch}}
+.mycard{position:relative;display:flex}.mycard .card{flex:1}
+.mycard .del{position:absolute;top:10px;left:10px;height:40px;padding:0 12px;border-radius:20px;background:#efecfa;color:#2a2340;font-size:15px;font-weight:700;z-index:1}
+.mycard .del.armed{background:#ff3b30;color:#fff}
+.newcard{border:4px dashed rgba(42,35,64,.3);background:rgba(255,255,255,.5);justify-content:center;gap:6px;min-height:220px}
+.newcard .plus{font-size:64px;line-height:1;color:#2a2340}
+/* draw screen */
+#draw{gap:14px}
+.paperCol{flex:1;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;align-items:center;gap:12px}
+.say{flex:1;font-size:clamp(20px,2.6vw,30px);font-weight:700;line-height:1.15;text-wrap:balance}
+.say small{display:block;font-size:16px;font-weight:500;opacity:.75}
+.round{width:64px;height:64px;border-radius:50%;background:var(--panel);display:grid;place-items:center;flex:none;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.round:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.round svg{width:34px;height:34px}
+.tool{flex:1;height:72px;border-radius:22px;background:#fff;color:#2a2340;display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:700;box-shadow:0 5px 0 rgba(0,0,0,.15);padding:0 10px}
+.tool svg{width:30px;height:30px;flex:none}
+#clear{color:#ff3b30}
+.tool:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.tray .row{flex-direction:column;gap:10px}
+@media (orientation:portrait){.tray .row{flex:2 1 300px;flex-direction:row}}
+.lnav{width:auto;min-width:84px;padding:0 14px;border-radius:32px;font-size:30px;font-weight:700;background:#fff;color:#2f80ed}
+.lnav[hidden]{display:none}
+.stage{flex:1;container-type:size;display:grid;place-items:center}
+.board{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;background:#fff;border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.18);overflow:hidden}
+.board canvas,.board svg{position:absolute;inset:0;width:100%;height:100%}
+.board canvas{touch-action:none}
+#guide{pointer-events:none;transition:opacity .5s}
+#fillcv{pointer-events:none}
+#guide .ink{fill:none;stroke:#2a2340;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+#ctools[hidden]{display:none}
+.tool.on{background:#2f80ed;color:#fff}
+.tray .row .tool{flex:none;height:54px}
+@media (orientation:portrait){.tray .row .tool{flex:1}}
+#guide.hide{opacity:0}
+#guide .done{fill:none;stroke:#b9b4cc;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#guide .now{fill:none;stroke:var(--guide);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#guide .now.dash{stroke-dasharray:4 16!important;stroke-dashoffset:0;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-20}}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.18)}
+.dots i.on{background:var(--red)}.dots i.past{background:var(--green)}
+/* crayon tray */
+.tray{display:flex;flex-direction:column;gap:14px;width:220px;background:var(--panel);border-radius:28px;padding:16px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sw{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2);transition:transform .12s;position:relative}
+.sw.on{transform:scale(1.15);outline:5px solid var(--ink);outline-offset:3px}
+.sw.eraser{background:#fff;display:grid;place-items:center;font-size:13px;color:#2a2340;font-weight:700}
+.row{display:flex;gap:12px;justify-content:center}
+.nav{display:flex;gap:12px;margin-top:auto}
+.big{flex:1;height:84px;border-radius:24px;color:#fff;font-size:26px;font-weight:700;display:grid;place-items:center;box-shadow:0 7px 0 rgba(0,0,0,.2)}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.big svg{width:44px;height:44px}
+.back{background:var(--blue);flex:0 0 84px}.next{background:var(--green)}
+.big:disabled{opacity:.35}
+.next.ready{animation:nudge 1s ease-in-out infinite}
+@keyframes nudge{50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.next.ready{animation:none;outline:5px solid var(--ink)}}
+@media (orientation:portrait){
+ #draw{flex-direction:column}
+ .tray{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+ .colors{grid-template-columns:repeat(10,minmax(0,1fr));flex:1 1 100%;gap:8px}
+ .row{flex:none}.nav{flex:1;margin:0}
+}
+/* celebrate */
+#yay{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:5}
+#yay.on{display:grid}
+.yaybox{pointer-events:auto;background:#fff;color:#2a2340;border-radius:32px;padding:24px 28px;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.2);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.yaybox h2{font-size:clamp(34px,5vw,48px);margin:0 0 14px;line-height:1.05}
+.yaybox .row{flex-wrap:wrap}
+.pill{height:68px;padding:0 26px;border-radius:34px;color:#fff;font-size:22px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.star{position:fixed;width:44px;height:44px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:fly 1.4s ease-out forwards;z-index:4}
+@keyframes fly{from{transform:translate(0,0) scale(.2) rotate(0)}to{transform:translate(var(--x),var(--y)) scale(1) rotate(260deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.star{display:none}#guide .now.dash{animation:none}.yaybox{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="who" class="screen">
+  <h1>Who’s drawing?</h1>
+  <div class="people" id="people"></div>
+</section>
+
+<section id="edit" class="screen">
+  <h1 id="editTitle">New profile</h1>
+  <form id="pform" class="pform" autocomplete="off">
+    <label for="pname">Name</label>
+    <input id="pname" maxlength="14" placeholder="Type a name" enterkeyhint="done">
+    <div class="lbl">Favorite color</div><div class="swatches" id="pcolors"></div>
+    <div class="lbl">Picture</div><div class="avs" id="pavs"></div>
+    <div class="row2">
+      <button type="button" class="pill" id="pdel" style="background:var(--red)">Delete</button>
+      <span style="flex:1"></span>
+      <button type="button" class="pill" id="pcancel" style="background:#77779a">Cancel</button>
+      <button type="submit" class="pill" style="background:var(--green)">Save</button>
+    </div>
+  </form>
+</section>
+
+<section id="menu" class="screen">
+  <div class="topbar"><button class="me" id="me" aria-label="Switch profile"></button></div>
+  <h1 id="menuTitle">What will Jax draw?</h1>
+  <p>Tap a picture to start</p>
+  <h2 class="sec">Easy pictures</h2>
+  <div class="cards" id="easyCards"></div>
+  <h2 class="sec">More pictures</h2>
+  <div class="cards" id="cards"></div>
+  <h2 class="sec">My drawings</h2>
+  <div class="cards" id="mine"></div>
+  <h2 class="sec">Letters</h2>
+  <p>Tap a letter to hear it. Tap it again to draw it.</p>
+  <div class="tiles" id="letters"></div>
+</section>
+
+<section id="make" class="screen">
+  <div class="paperCol">
+    <div class="top">
+      <button class="round" id="mkBack" aria-label="Back to pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
+      <div class="say">Make your own<small>Draw one line at a time with your finger. Each line becomes one step for Jax.</small></div>
+    </div>
+    <div class="stage"><div class="board"><svg id="mkSvg" viewBox="0 0 400 400" style="touch-action:none"></svg></div></div>
+  </div>
+  <div class="tray mk">
+    <label class="lbl" for="mkName">Name of the drawing</label>
+    <input id="mkName" class="mkin" maxlength="18" placeholder="Like Robot or Dog" autocomplete="off">
+    <div class="lbl mkcount" id="mkCount"></div>
+    <label class="lbl" for="mkWords">What the voice says for the orange line</label>
+    <input id="mkWords" class="mkin" maxlength="60" placeholder="Draw this line." autocomplete="off">
+    <button class="tool" id="mkUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span>Wipe last line</span></button>
+    <div class="nav"><button class="big next" id="mkSave">Save</button></div>
+  </div>
+</section>
+
+<section id="draw" class="screen">
+  <div class="paperCol">
+    <div class="top">
+      <button class="round" id="home" aria-label="Pick a new picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
+      <div class="say" id="say"></div>
+      <button class="round lnav" id="prevL" aria-label="Previous letter"></button>
+      <button class="round lnav" id="nextL" aria-label="Next letter"></button>
+      <button class="round" id="speak" aria-label="Say it again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+    </div>
+    <div class="stage"><div class="board" id="board">
+      <canvas id="fillcv"></canvas>
+      <canvas id="cv"></canvas>
+      <svg id="guide" viewBox="0 0 400 400"></svg>
+    </div></div>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="tray">
+    <div class="colors" id="colors"></div>
+    <div class="row" id="ctools" hidden>
+      <button class="tool" id="tFill" aria-label="Fill tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 8 8-7 7a2 2 0 01-2.8 0L5 13.8a2 2 0 010-2.8z"/><path d="M5 12h15"/><path d="M20 16s2 2.4 2 3.5a2 2 0 01-4 0c0-1.1 2-3.5 2-3.5z"/></svg><span>Fill</span></button>
+      <button class="tool" id="tCrayon" aria-label="Crayon tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-10 10H5v-5z"/><path d="M13 6l5 5"/></svg><span>Crayon</span></button>
+    </div>
+    <div class="row">
+      <button class="tool" id="undo" aria-label="Wipe the last line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span>Wipe last</span></button>
+      <button class="tool" id="clear" aria-label="Clear the page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Clear all</span></button>
+    </div>
+    <div class="nav">
+      <button class="big back" id="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="big next" id="next">Next</button>
+    </div>
+  </div>
+</section>
+
+<div id="yay"><div class="yaybox">
+  <h2 id="yayTitle">Great job, Jax!</h2>
+  <div class="row">
+    <button class="pill" style="background:#ff7a1a" id="colorIt">Color it in!</button>
+    <button class="pill" style="background:var(--blue)" id="lines">Show lines</button>
+    <button class="pill" style="background:var(--green)" id="again">Draw again</button>
+    <button class="pill" style="background:#8e44ad" id="yayNext" hidden>Next letter</button>
+    <button class="pill" style="background:var(--red)" id="newpic">New picture</button>
+  </div>
+</div></div>
+
+<script>
+{
+const C=(x,y,r)=>`M${x-r},${y}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0`;
+const E=(x,y,rx,ry)=>`M${x-rx},${y}a${rx},${ry} 0 1,0 ${2*rx},0a${rx},${ry} 0 1,0 ${-2*rx},0`;
+const LESSONS=[
+/* easy pictures: 2-6 steps each */
+ {name:'Heart',easy:1,steps:[
+  ['Draw one side of the heart, like a big curvy hook.','M200,150 C190,115 150,90 110,130 C70,170 90,250 200,330'],
+  ['Last one! Draw the other side to finish the heart.','M200,150 C210,115 250,90 290,130 C330,170 310,250 200,330']]},
+ {name:'Smiley Face',easy:1,steps:[
+  ['Draw a big circle.',C(200,200,130)],
+  ['Draw one eye.',C(155,165,14)],
+  ['Draw the other eye.',C(245,165,14)],
+  ['Last one! Draw a big smile.','M135,225 Q200,300 265,225']]},
+ {name:'Balloon',easy:1,steps:[
+  ['Draw a big oval for the balloon.',E(200,150,85,105)],
+  ['Draw a tiny triangle at the bottom.','M188,268 L212,268 L200,255 Z'],
+  ['Last one! Draw a wiggly string.','M200,268 Q178,300 203,330 Q226,358 200,388']]},
+ {name:'Apple',easy:1,steps:[
+  ['Draw the apple, round with a dip on top.','M200,140 C150,105 90,130 95,210 C100,300 160,345 200,320 C240,345 300,300 305,210 C310,130 250,105 200,140'],
+  ['Draw a little stem.','M200,140 Q198,110 212,85'],
+  ['Last one! Add a leaf.','M206,112 Q240,80 268,100 Q238,126 206,112']]},
+ {name:'Tree',easy:1,steps:[
+  ['Draw a big round circle for the leaves.',C(200,175,100)],
+  ['Draw the trunk going down.','M180,272 L180,370 L220,370 L220,272'],
+  ['Last one! Add some apples.',C(160,150,11)+C(238,195,11)+C(185,225,11)]]},
+ {name:'Mushroom',easy:1,steps:[
+  ['Draw the top, like a round umbrella.','M80,210 Q90,88 200,85 Q310,88 320,210 Z'],
+  ['Draw the stem underneath.','M160,210 L150,330 L250,330 L240,210'],
+  ['Last one! Add some spots.',C(145,165,15)+C(255,165,15)+C(200,125,14)]]},
+ {name:'Ice Cream',easy:1,steps:[
+  ['Draw a cone, like a pointy V.','M140,195 L200,360 L260,195'],
+  ['Draw a round scoop on top.','M135,195 C120,100 280,100 265,195 Z'],
+  ['Draw a cherry on top.',C(200,108,14)],
+  ['Last one! Draw lines on the cone.','M160,245 L240,245 M175,290 L225,290']]},
+ {name:'Cupcake',easy:1,steps:[
+  ['Draw the cup at the bottom.','M130,222 L150,340 L250,340 L270,222'],
+  ['Draw the bumpy frosting on top.','M120,222 Q108,172 150,168 Q160,125 200,128 Q240,125 250,168 Q292,172 280,222 Z'],
+  ['Put a cherry on top.',C(200,112,14)],
+  ['Last one! Draw lines on the cup.','M175,222 L182,340 M225,222 L218,340']]},
+ {name:'Rainbow',easy:1,steps:[
+  ['Draw a big rainbow curve.','M60,320 A140,140 0 0,1 340,320'],
+  ['Draw a smaller curve inside.','M95,320 A105,105 0 0,1 305,320'],
+  ['Draw an even smaller curve.','M130,320 A70,70 0 0,1 270,320'],
+  ['Last one! Draw a line across the bottom.','M60,320 L340,320']]},
+ {name:'Cloud',easy:1,steps:[
+  ['Draw a fluffy cloud with bumps.','M100,200 Q95,150 145,150 Q160,105 210,115 Q250,95 275,140 Q320,140 315,190 Q315,215 285,215 L125,215 Q100,215 100,200 Z'],
+  ['Last one! Draw rain falling down.','M140,250 L128,282 M200,250 L188,282 M260,250 L248,282 M170,300 L158,332 M230,300 L218,332']]},
+ {name:'Kite',easy:1,steps:[
+  ['Draw a diamond for the kite.','M200,60 L290,170 L200,300 L110,170 Z'],
+  ['Draw a cross in the middle.','M200,60 L200,300 M110,170 L290,170'],
+  ['Draw a wavy tail.','M200,300 Q170,330 200,350 Q230,370 200,390'],
+  ['Last one! Add little bows on the tail.','M186,333 L214,323 M186,366 L214,376']]},
+ {name:'Boat',easy:1,steps:[
+  ['Draw the bottom of the boat.','M80,260 L320,260 L280,320 L120,320 Z'],
+  ['Draw a tall line for the mast.','M200,260 L200,80'],
+  ['Draw a triangle sail.','M206,92 L300,240 L206,240 Z'],
+  ['Last one! Draw wavy water.','M50,352 q25,-20 50,0 t50,0 t50,0 t50,0 t50,0 t50,0']]},
+ {name:'Snowman',easy:1,steps:[
+  ['Draw a big circle at the bottom.',C(200,300,70)],
+  ['Draw a middle circle on top.',C(200,182,50)],
+  ['Draw a small circle for the head.',C(200,96,36)],
+  ['Draw two eyes.',C(188,88,4)+C(212,88,4)],
+  ['Draw a pointy carrot nose.','M200,100 L234,106 L200,111'],
+  ['Last one! Add buttons.',C(200,168,5)+C(200,196,5)]]},
+ {name:'Butterfly',easy:1,steps:[
+  ['Draw a long oval for the body.',E(200,205,12,75)],
+  ['Draw the wings on this side.','M188,185 C110,85 60,150 120,205 C70,255 120,315 188,235'],
+  ['Draw the wings on the other side.','M212,185 C290,85 340,150 280,205 C330,255 280,315 212,235'],
+  ['Last one! Add two antennae.','M195,132 Q180,98 165,88 M205,132 Q220,98 235,88']]},
+ {name:'Ladybug',easy:1,steps:[
+  ['Draw a big circle for the body.',C(200,220,95)],
+  ['Draw a small circle for the head.',C(200,115,32)],
+  ['Draw a line down the middle.','M200,147 L200,315'],
+  ['Add some spots.',C(158,205,14)+C(242,205,14)+C(165,265,12)+C(235,265,12)],
+  ['Last one! Add two antennae.','M190,85 Q180,62 165,56 M210,85 Q220,62 235,56']]},
+ {name:'Caterpillar',easy:1,steps:[
+  ['Draw a round head.',C(300,200,40)],
+  ['Draw circles for the body.',C(232,222,32)+C(170,228,32)+C(108,234,32)],
+  ['Draw two eyes.',C(288,192,5)+C(314,192,5)],
+  ['Give it a smile.','M288,214 Q301,226 314,214'],
+  ['Last one! Add two antennae.','M288,163 L278,128 M314,163 L326,128']]},
+ {name:'Christmas Tree',easy:1,steps:[
+  ['Draw one side of the tree, zig-zag down.','M200,50 L150,130 L175,130 L120,210 L150,210 L90,290 L200,290'],
+  ['Draw the other side.','M200,50 L250,130 L225,130 L280,210 L250,210 L310,290 L200,290'],
+  ['Draw the trunk.','M180,290 L180,340 L220,340 L220,290'],
+  ['Last one! Add round ornaments.',C(185,150,9)+C(225,195,9)+C(165,240,9)+C(240,262,9)]]},
+ {name:'Candy Cane',easy:1,steps:[
+  ['Draw a long line with a hook on top.','M160,360 L160,150 Q160,70 225,70 Q290,70 290,150 L290,172'],
+  ['Draw another line inside it.','M200,360 L200,150 Q200,110 225,110 Q250,110 250,150 L250,172'],
+  ['Close the ends.','M160,360 L200,360 M250,172 L290,172'],
+  ['Last one! Add stripes.','M160,320 L200,300 M160,260 L200,240 M160,200 L200,180']]},
+ {name:'Cat',steps:[
+  ['Draw a big round circle. That is the cat’s head!',C(200,220,110)],
+  ['Add a pointy ear on this side.','M115,150 L130,70 L180,115'],
+  ['Add a pointy ear on the other side.','M285,150 L270,70 L220,115'],
+  ['Draw one little circle for an eye.',C(160,200,15)],
+  ['Draw the other eye.',C(240,200,15)],
+  ['Make a tiny triangle nose.','M188,238 L212,238 L200,252 Z'],
+  ['Draw half of a smile.','M200,252 Q190,276 170,264'],
+  ['Draw the other half of the smile.','M200,252 Q210,276 230,264'],
+  ['Add whiskers on this side.','M150,250 L80,235 M150,262 L80,272'],
+  ['Last one! Add whiskers on the other side.','M250,250 L320,235 M250,262 L320,272']]},
+ {name:'Sun',steps:[
+  ['Draw a big circle in the middle.',C(200,200,80)],
+  ['Add straight lines all around. Those are sunshine rays!','M300,200 L350,200 M271,271 L306,306 M200,300 L200,350 M129,271 L94,306 M100,200 L50,200 M129,129 L94,94 M200,100 L200,50 M271,129 L306,94'],
+  ['Draw two eyes.',C(172,182,10)+C(228,182,10)],
+  ['Last one! Give the sun a big smile.','M160,222 Q200,262 240,222']]},
+ {name:'House',steps:[
+  ['Draw a big square.','M100,200 L300,200 L300,350 L100,350 Z'],
+  ['Put a pointy roof on top, like a triangle.','M80,200 L200,90 L320,200'],
+  ['Draw a door at the bottom.','M175,350 L175,272 L225,272 L225,350'],
+  ['Add two square windows.','M120,225 L160,225 L160,260 L120,260 Z M240,225 L280,225 L280,260 L240,260 Z'],
+  ['Last one! Add a chimney on the roof.','M255,140 L255,95 L285,95 L285,168']]},
+ {name:'Fish',steps:[
+  ['Draw a long oval. That is the fish’s body!',E(180,200,110,70)],
+  ['Add a triangle tail at the end.','M290,200 L350,148 L350,252 Z'],
+  ['Draw a round eye.',C(122,185,12)],
+  ['Add a fin on top and a little smile.','M165,133 Q192,96 222,138 M86,220 Q100,233 116,222'],
+  ['Last one! Blow some bubbles.',C(58,118,11)+C(42,82,8)+C(58,52,5)]]},
+ {name:'Flower',steps:[
+  ['Draw a circle for the middle.',C(200,150,35)],
+  ['Draw round petals all around it.',C(265,150,30)+C(232.5,206.3,30)+C(167.5,206.3,30)+C(135,150,30)+C(167.5,93.7,30)+C(232.5,93.7,30)],
+  ['Draw a long stem going down.','M200,236 Q190,300 200,372'],
+  ['Last one! Add a leaf on the stem.','M196,302 Q142,270 130,312 Q162,322 196,302']]},
+ {name:'Car',steps:[
+  ['Draw the car’s body, like a bumpy box.','M60,280 L60,220 L120,220 L150,160 L270,160 L300,220 L340,220 L340,280 Z'],
+  ['Draw a big round wheel.',C(120,285,30)],
+  ['Draw the other wheel.',C(280,285,30)],
+  ['Draw a window.','M160,172 L195,172 L195,214 L140,214 Z'],
+  ['Draw another window.','M207,172 L262,172 L282,214 L207,214 Z'],
+  ['Last one! Add a headlight.',C(328,240,8)]]},
+ {name:'Monster Truck',steps:[
+  ['Draw a long flat line for the bottom.','M90,190 L320,190'],
+  ['Draw the back of the truck.','M90,190 L90,150 L160,150'],
+  ['Draw the front of the truck.','M320,190 L320,150 L300,150'],
+  ['Draw a bump on top. That is where the driver sits!','M160,150 L185,105 L275,105 L300,150'],
+  ['Add a window.','M196,116 L264,116 L282,148 L196,148 Z'],
+  ['Draw a GIANT wheel at the back.',C(130,285,62)],
+  ['Draw a GIANT wheel at the front.',C(290,285,62)],
+  ['Draw a small circle in the back wheel.',C(130,285,20)],
+  ['Draw a small circle in the front wheel.',C(290,285,20)],
+  ['Draw a line to lift up the back.','M130,190 L130,223'],
+  ['Last one! Draw a line to lift up the front.','M290,190 L290,223']]},
+ {name:'Airplane',steps:[
+  ['Draw a long round shape, like a hot dog. That is the plane’s body!','M70,205 Q70,175 110,175 L290,175 Q340,175 355,205 Q340,235 290,235 L110,235 Q70,235 70,205 Z'],
+  ['Add a tail fin at the back.','M100,175 L80,112 L120,112 L150,175'],
+  ['Draw a big wing.','M205,215 L165,298 L200,298 L262,215'],
+  ['Draw two little round windows.',C(150,195,9)+C(180,195,9)],
+  ['Draw two more windows.',C(210,195,9)+C(240,195,9)],
+  ['Add a window for the pilot at the front.','M298,187 Q328,187 340,203 L298,203 Z'],
+  ['Last one! Draw a fluffy cloud.','M70,345 Q70,318 97,318 Q108,296 135,304 Q158,292 172,316 Q198,316 198,345 Z']]},
+ {name:'Flag',steps:[
+  ['Draw a long line going down. That is the pole!','M110,72 L110,360'],
+  ['Put a little ball on top.',C(110,60,11)],
+  ['Draw the flag, wavy like it is blowing in the wind.','M110,80 Q170,55 230,80 T350,80 L350,200 Q290,175 230,200 T110,200'],
+  ['Last one! Draw a wavy stripe across the middle.','M110,140 Q170,115 230,140 T350,140']]},
+ {name:'Person',steps:[
+  ['Draw a circle for the head.',C(200,110,50)],
+  ['Draw one eye.',C(182,100,6)],
+  ['Draw the other eye.',C(218,100,6)],
+  ['Give them a happy smile.','M180,124 Q200,142 220,124'],
+  ['Draw a line down for the body.','M200,160 L200,270'],
+  ['Draw an arm waving up.','M200,195 L135,160'],
+  ['Draw the other arm.','M200,195 L265,230'],
+  ['Draw a leg.','M200,270 L155,352'],
+  ['Last one! Draw the other leg.','M200,270 L245,352']]},
+ {name:'Star',steps:[
+  ['Start at the top. Slant down to the bottom.','M200,60 L288,331'],
+  ['Slant up and across to the other side.','M288,331 L57,164'],
+  ['Draw a line straight across.','M57,164 L343,164'],
+  ['Slant down to the bottom.','M343,164 L112,331'],
+  ['Last one! Slant back up to the top.','M112,331 L200,60']]},
+ {name:'Rocket Ship',steps:[
+  ['Draw a tall shape with a pointy top. That is the rocket!','M160,300 L160,140 Q160,82 200,40 Q240,82 240,140 L240,300 Z'],
+  ['Draw a round window.',C(200,150,24)],
+  ['Add a fin on this side.','M160,235 L115,312 L160,300'],
+  ['Add a fin on the other side.','M240,235 L285,312 L240,300'],
+  ['Draw the engine at the bottom.','M176,300 L176,322 L224,322 L224,300'],
+  ['Last one! Add fire coming out. Blast off!','M182,322 Q186,352 200,378 Q214,352 218,322']]},
+ {name:'Astronaut',steps:[
+  ['Draw a big circle. That is the space helmet!',C(200,118,66)],
+  ['Draw the window on the helmet.','M160,110 Q160,84 200,84 Q240,84 240,110 Q240,140 200,140 Q160,140 160,110 Z'],
+  ['Draw the space suit, like a box with round corners.','M160,190 L240,190 Q255,190 255,205 L255,290 Q255,300 245,300 L155,300 Q145,300 145,290 L145,205 Q145,190 160,190 Z'],
+  ['Draw an arm.','M145,207 L102,255 L117,268 L145,240'],
+  ['Draw the other arm.','M255,207 L298,255 L283,268 L255,240'],
+  ['Draw a leg, like a boot.','M160,300 L160,356 L193,356 L193,300'],
+  ['Draw the other leg.','M207,300 L207,356 L240,356 L240,300'],
+  ['Last one! Add a little box on the chest with buttons.','M180,218 L220,218 L220,250 L180,250 Z']]},
+ {name:'Moon',steps:[
+  ['Draw a big round circle. That is the moon!',C(200,200,120)],
+  ['Draw a little circle. That is a crater, a hole on the moon!',C(155,150,20)],
+  ['Draw another crater.',C(250,250,26)],
+  ['Last one! Draw one more little crater.',C(165,265,13)]]},
+ {name:'Santa',called:'Santa',steps:[
+  ['Draw a circle for Santa’s face.',C(200,212,55)],
+  ['Draw the fluffy band of his hat, like a long rounded box.','M130,152 L270,152 Q284,152 284,166 Q284,180 270,180 L130,180 Q116,180 116,166 Q116,152 130,152 Z'],
+  ['Draw his pointy hat on top.','M138,152 L222,62 L262,152'],
+  ['Put a round pom-pom on the tip.',C(226,52,14)],
+  ['Draw two eyes.',C(182,202,5)+C(218,202,5)],
+  ['Draw a round nose.',C(200,220,9)],
+  ['Draw his big fluffy beard.','M146,218 Q124,298 175,320 Q200,332 225,320 Q276,298 254,218'],
+  ['Draw his curly mustache.','M200,236 Q184,226 166,240 Q184,251 200,241 Q216,251 234,240 Q216,226 200,236 Z'],
+  ['Last one! Give Santa a happy smile. Ho ho ho!','M190,256 Q200,264 210,256']]},
+ {name:'Jesus',called:'Jesus',steps:[
+  ['Draw a big circle for the halo. It is a circle of light!',C(200,108,70)],
+  ['Draw a circle inside for his face.',C(200,120,42)],
+  ['Draw his long hair around his face.','M163,172 Q146,76 200,68 Q254,76 237,172'],
+  ['Draw two eyes.',C(186,114,4.5)+C(214,114,4.5)],
+  ['Give him a kind smile.','M189,133 Q200,141 211,133'],
+  ['Draw his beard.','M166,136 Q168,186 200,192 Q232,186 234,136'],
+  ['Draw a long robe going down.','M184,192 L122,352 L278,352 L216,192'],
+  ['Draw a belt across his robe.','M155,268 L245,268'],
+  ['Draw an arm, reaching out wide.','M176,214 L110,252'],
+  ['Draw the other arm.','M224,214 L290,252'],
+  ['Last one! Draw his hands, open for a big hug.',C(103,256,9)+C(297,256,9)]]}
+];
+const PICTURES=LESSONS.length;
+/* capital letters, one stroke per step, in school order: start at the green dot, top to bottom, left to right */
+const DOWN_L='M120,60 L120,340',BUMP_TOP='M120,60 L210,60 Q285,60 285,135 Q285,210 210,210 L120,210';
+const LETTERS={
+ A:[['Slant down this way.','M200,60 L110,340'],['Slant down that way.','M200,60 L290,340'],['Line across the middle.','M148,230 L252,230']],
+ B:[['Line down.',DOWN_L],['A bump on top.','M120,60 L205,60 Q275,60 275,130 Q275,200 205,200 L120,200'],['A bigger bump on the bottom.','M120,200 L215,200 Q290,200 290,270 Q290,340 215,340 L120,340']],
+ C:[['Make a big curve, like a cookie with a bite.','M280,110 A90,140 0 1,0 280,290']],
+ D:[['Line down.',DOWN_L],['A big round bump.','M120,60 L175,60 Q290,60 290,200 Q290,340 175,340 L120,340']],
+ E:[['Line down.',DOWN_L],['Line across the top.','M120,60 L285,60'],['Line across the middle.','M120,200 L255,200'],['Line across the bottom.','M120,340 L285,340']],
+ F:[['Line down.',DOWN_L],['Line across the top.','M120,60 L285,60'],['Line across the middle.','M120,200 L255,200']],
+ G:[['Make a big curve, like C.','M280,110 A90,140 0 1,0 290,215'],['Line in.','M290,215 L215,215']],
+ H:[['Line down.',DOWN_L],['Another line down.','M280,60 L280,340'],['Line across the middle.','M120,200 L280,200']],
+ I:[['Line down.','M200,60 L200,340'],['Line across the top.','M140,60 L260,60'],['Line across the bottom.','M140,340 L260,340']],
+ J:[['Line down and hook.','M250,60 L250,265 Q250,340 185,340 Q125,340 118,280'],['Line across the top.','M180,60 L310,60']],
+ K:[['Line down.',DOWN_L],['Slant in.','M280,60 L120,215'],['Slant out.','M175,165 L285,340']],
+ L:[['Line down.',DOWN_L],['Line across the bottom.','M120,340 L280,340']],
+ M:[['Line up.','M100,340 L100,60'],['Slant down.','M100,60 L200,240'],['Slant up.','M200,240 L300,60'],['Line down.','M300,60 L300,340']],
+ N:[['Line up.','M115,340 L115,60'],['Slant down.','M115,60 L285,340'],['Line up.','M285,340 L285,60']],
+ O:[['Go around, like a ball.','M200,60 A90,140 0 1,0 200,340 A90,140 0 1,0 200,60']],
+ P:[['Line down.',DOWN_L],['A bump on top.',BUMP_TOP]],
+ Q:[['Go around, like O.','M200,60 A90,140 0 1,0 200,340 A90,140 0 1,0 200,60'],['A little tail.','M225,275 L300,355']],
+ R:[['Line down.',DOWN_L],['A bump on top.',BUMP_TOP],['A kick out.','M195,210 L285,340']],
+ S:[['Curve like a snake.','M280,100 Q250,60 200,60 Q120,60 120,130 Q120,195 200,200 Q285,205 285,270 Q285,340 200,340 Q140,340 115,300']],
+ T:[['Line across the top.','M100,60 L300,60'],['Line down the middle.','M200,60 L200,340']],
+ U:[['Down, around and up.','M115,60 L115,250 Q115,340 200,340 Q285,340 285,250 L285,60']],
+ V:[['Slant down.','M110,60 L200,340'],['Slant up.','M200,340 L290,60']],
+ W:[['Slant down.','M90,60 L145,340'],['Slant up.','M145,340 L200,140'],['Slant down.','M200,140 L255,340'],['Slant up.','M255,340 L310,60']],
+ X:[['Slant down this way.','M115,60 L285,340'],['Slant down that way.','M285,60 L115,340']],
+ Y:[['Slant in.','M115,60 L200,200'],['Slant in from the other side.','M285,60 L200,200'],['Line down.','M200,200 L200,340']],
+ Z:[['Line across the top.','M115,60 L285,60'],['Slant down.','M285,60 L115,340'],['Line across the bottom.','M115,340 L285,340']]
+};
+const NAMES={A:'ay',B:'bee',C:'see',D:'dee',E:'ee',F:'eff',G:'jee',H:'aitch',I:'eye',J:'jay',K:'kay',L:'ell',M:'em',N:'en',O:'oh',P:'pee',Q:'cue',R:'ar',S:'ess',T:'tee',U:'you',V:'vee',W:'double you',X:'ex',Y:'why',Z:'zee'};
+const SAY=k=>NAMES[k]||k;
+for(const k in LETTERS)LESSONS.push({name:'Letter '+k,letter:k,steps:LETTERS[k]});
+const COLORS=['#2a2340','#ff3b30','#ff9500','#ffcc00','#34c759','#2f80ed','#8e44ad','#ff5fa2','#8b5a2b'];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),guide=$('guide');
+let lesson=null,step=0,color=COLORS[5],strokes=[],cleared=null,cur=null,scale=1;
+
+/* menu is drawn per profile, with a gold star on everything this child has finished */
+function renderMenu(){const d=P().done||{};
+  $('letters').innerHTML=LESSONS.map((L,i)=>L.letter?`<button class="tile" data-i="${i}" aria-label="Letter ${L.letter}">${L.letter}${d[K(L)]?'<i class="got"></i>':''}</button>`:'').join('');
+  renderCards();
+  if(typeof renderMine==='function')renderMine();
+}
+/* first tap: highlight the tile and say the letter; tap the same tile again to start drawing it */
+let picked=null;
+function unpick(){picked=null;document.querySelectorAll('.tile.picked').forEach(t=>t.classList.remove('picked'))}
+$('letters').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;
+  if(picked===b.dataset.i){unpick();start(+b.dataset.i);return}
+  unpick();picked=b.dataset.i;b.classList.add('picked');speak(SAY(LESSONS[+b.dataset.i].letter))});
+function renderCards(){const d=P().done||{};
+  const card=(L,i)=>`<button class="card" data-i="${i}">${d[K(L)]?'<i class="got"></i>':''}<svg viewBox="0 0 400 400"><path d="${L.steps.map(s=>s[1]).join(' ')}" fill="none" stroke="#2a2340" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${L.name}</span></button>`;
+  const pics=LESSONS.slice(0,PICTURES);
+  $('easyCards').innerHTML=pics.map((L,i)=>L.easy?card(L,i):'').join('');
+  $('cards').innerHTML=pics.map((L,i)=>L.easy?'':card(L,i)).join('');
+}
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)start(+b.dataset.i)});
+$('easyCards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)start(+b.dataset.i)});
+/* ---------- profiles: kept in this iPad's browser storage ---------- */
+const THEMES=['#ffd23f','#7cc6ff','#8fe3b0','#ffb3d1','#ffb36b','#c9b3ff'];
+const AVS=['Rocket Ship','Cat','Fish','Star','Monster Truck','Sun','Flower','Airplane','Car','Moon','House','Santa'];
+const KEY='jaxdraws.profiles.v1';
+let DB={profiles:[{id:'p1',name:'Jax',color:THEMES[0],avatar:'Rocket Ship',done:{}}],cur:'p1'};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.profiles)&&d.profiles.length)DB=d}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function P(){return DB.profiles.find(p=>p.id===DB.cur)||DB.profiles[0]}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function avatarSVG(name){const L=LESSONS.find(x=>x.name===name)||LESSONS[0];return `<svg viewBox="0 0 400 400"><path d="${L.steps.map(s=>s[1]).join(' ')}" fill="none" stroke="#2a2340" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+const avatarHTML=p=>`<span class="av" style="background:${esc(p.color)}">${avatarSVG(p.avatar)}</span>`;
+function applyProfile(){
+  const p=P(),r=document.documentElement.style;
+  r.setProperty('--bg',p.color);r.setProperty('--ink','#2a2340');r.setProperty('--panel','color-mix(in srgb, '+p.color+' 35%, #fff)');
+  $('menuTitle').textContent=`What will ${p.name} draw?`;
+  $('yayTitle').textContent=`Great job, ${p.name}!`;
+  $('me').innerHTML=avatarHTML(p)+`<b>${esc(p.name)}</b><small>Switch</small>`;
+  document.title=p.name+' Draws';
+  renderMenu();
+}
+function renderWho(){
+  $('people').innerHTML=DB.profiles.map(p=>`<div class="person"><button class="pick" data-id="${esc(p.id)}">${avatarHTML(p)}${esc(p.name)}</button><button class="ed" data-ed="${esc(p.id)}">Edit</button></div>`).join('')+
+    `<div class="person add"><button class="pick" id="padd"><span class="plus">+</span>Add someone</button></div>`;
+}
+$('people').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-ed]');if(ed){openEdit(ed.dataset.ed);return}
+  if(e.target.closest('#padd')){openEdit(null);return}
+  const b=e.target.closest('.pick[data-id]');if(!b)return;
+  DB.cur=b.dataset.id;save();applyProfile();show('menu');speak('Hi '+P().name+'!');
+});
+$('me').onclick=()=>{renderWho();show('who')};
+let editing=null,eColor=THEMES[0],eAv=AVS[0],delArmed=false;
+function openEdit(id){
+  editing=id;const p=id?DB.profiles.find(x=>x.id===id):null;
+  $('editTitle').textContent=p?'Edit '+p.name:'New profile';
+  $('pname').value=p?p.name:'';$('pname').classList.remove('bad');
+  eColor=p?p.color:THEMES[DB.profiles.length%THEMES.length];eAv=p?p.avatar:AVS[DB.profiles.length%AVS.length];
+  delArmed=false;$('pdel').textContent='Delete';$('pdel').hidden=!p||DB.profiles.length<2;
+  paintEdit();show('edit');
+}
+function paintEdit(){
+  $('pcolors').innerHTML=THEMES.map(c=>`<button type="button" data-c="${c}" class="${c===eColor?'on':''}" style="background:${c}" aria-label="color"></button>`).join('');
+  $('pavs').innerHTML=AVS.map(a=>`<button type="button" data-a="${esc(a)}" class="${a===eAv?'on':''}" aria-label="${esc(a)}">${avatarSVG(a)}</button>`).join('');
+}
+$('pcolors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){eColor=b.dataset.c;paintEdit()}});
+$('pavs').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){eAv=b.dataset.a;paintEdit()}});
+$('pform').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('pname').value.trim();
+  if(!name){$('pname').classList.add('bad');$('pname').focus();return}
+  if(editing){const p=DB.profiles.find(x=>x.id===editing);Object.assign(p,{name,color:eColor,avatar:eAv})}
+  else{const id='p'+Date.now().toString(36);DB.profiles.push({id,name,color:eColor,avatar:eAv,done:{}});DB.cur=id}
+  save();applyProfile();renderWho();show('who');
+});
+$('pcancel').onclick=()=>{renderWho();show('who')};
+/* delete needs two taps, since pop-up confirms don't work here */
+$('pdel').onclick=()=>{
+  if(!delArmed){delArmed=true;$('pdel').textContent='Tap again to delete';return}
+  DB.profiles=DB.profiles.filter(x=>x.id!==editing);if(!DB.profiles.some(x=>x.id===DB.cur))DB.cur=DB.profiles[0].id;
+  save();applyProfile();renderWho();show('who');
+};
+
+/* ---------- make your own: each finger line is one step, saved on this iPad ---------- */
+const K=L=>L.custom?'c:'+L.custom:L.name;
+const DEFAULT_W='Draw this line.';
+function rebuildCustom(){
+  for(let i=LESSONS.length-1;i>=0;i--)if(LESSONS[i].custom)LESSONS.splice(i,1);
+  (DB.custom||[]).forEach(c=>LESSONS.push({name:c.name,called:c.name,custom:c.id,steps:c.steps}));
+}
+let delArm=null;
+function renderMine(){const d=P().done||{};
+  $('mine').innerHTML=LESSONS.map((L,i)=>L.custom?`<div class="mycard"><button class="card" data-i="${i}">${d[K(L)]?'<i class="got"></i>':''}<svg viewBox="0 0 400 400"><path d="${esc(L.steps.map(s=>s[1]).join(' '))}" fill="none" stroke="#2a2340" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(L.name)}</span></button><button class="del${delArm===L.custom?' armed':''}" data-del="${esc(L.custom)}">${delArm===L.custom?'Tap again to delete':'Delete'}</button></div>`:'').join('')+
+    `<button class="card newcard" id="mkNew"><span class="plus">+</span><span>Make your own</span></button>`;
+}
+$('mine').addEventListener('click',e=>{
+  if(e.target.closest('#mkNew')){openMaker();return}
+  const del=e.target.closest('[data-del]');
+  if(del){const id=del.dataset.del;if(delArm!==id){delArm=id;renderMine();return}
+    delArm=null;DB.custom=(DB.custom||[]).filter(c=>c.id!==id);save();rebuildCustom();renderMine();return}
+  const b=e.target.closest('.card[data-i]');if(b){delArm=null;start(+b.dataset.i)}
+});
+const mkSvg=$('mkSvg');let mk={steps:[],cur:null};
+const mkPt=e=>{const r=mkSvg.getBoundingClientRect();return[(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*400/r.height]};
+const toD=pts=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+function mkPaint(){
+  const n=mk.steps.length;
+  mkSvg.innerHTML=mk.steps.map((st,i)=>`<path d="${st[1]}" fill="none" stroke="${i===n-1?'#ff7a1a':'#2a2340'}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`).join('')+
+    '<path id="mkCur" fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+  $('mkCount').textContent=n?`${n} line${n>1?'s':''} = ${n} step${n>1?'s':''} for Jax`:'No lines yet. Draw the first line on the paper!';
+  $('mkWords').value=n&&mk.steps[n-1][0]!==DEFAULT_W?mk.steps[n-1][0]:'';
+  $('mkWords').disabled=!n;$('mkUndo').disabled=!n;
+}
+function openMaker(){mk={steps:[],cur:null};$('mkName').value='';$('mkName').classList.remove('bad');mkPaint();show('make')}
+mkSvg.addEventListener('pointerdown',e=>{e.preventDefault();mkSvg.setPointerCapture(e.pointerId);mk.cur=[mkPt(e)]});
+mkSvg.addEventListener('pointermove',e=>{if(!mk.cur)return;
+  for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){const q=mkPt(ev),l=mk.cur[mk.cur.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>2.5)mk.cur.push(q)}
+  const c=$('mkCur');if(c)c.setAttribute('d',toD(mk.cur))});
+const mkEnd=()=>{if(!mk.cur)return;const pts=mk.cur;mk.cur=null;
+  const d=pts.length<2?C(Math.round(pts[0][0]),Math.round(pts[0][1]),5):toD(pts);
+  mk.steps.push([DEFAULT_W,d]);mkPaint()};
+mkSvg.addEventListener('pointerup',mkEnd);mkSvg.addEventListener('pointercancel',mkEnd);
+$('mkWords').addEventListener('input',()=>{const n=mk.steps.length;if(n)mk.steps[n-1][0]=$('mkWords').value.trim()||DEFAULT_W});
+$('mkUndo').onclick=()=>{mk.steps.pop();mkPaint()};
+$('mkBack').onclick=()=>show('menu');
+$('mkSave').onclick=()=>{
+  const name=$('mkName').value.trim();
+  if(!name){$('mkName').classList.add('bad');$('mkName').focus();return}
+  if(!mk.steps.length){$('mkCount').textContent='Draw at least one line first!';return}
+  const steps=mk.steps.map(st=>[st[0],st[1]]);
+  if(steps.length>1&&steps[steps.length-1][0]===DEFAULT_W)steps[steps.length-1][0]='Last one! Draw this line.';
+  DB.custom=DB.custom||[];DB.custom.push({id:Date.now().toString(36),name,steps});save();
+  rebuildCustom();renderMine();show('menu');
+};
+rebuildCustom();
+applyProfile();
+if(DB.profiles.length>1){renderWho();show('who')}else show('menu');
+
+
+$('colors').innerHTML=COLORS.map(c=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="color"></button>`).join('')+`<button class="sw eraser" data-c="#ffffff" aria-label="eraser">erase</button>`;
+const markColor=()=>document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.c===color));
+$('colors').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){color=b.dataset.c;markColor()}});
+markColor();
+
+/* read-aloud: iPad Safari drops a voice that follows cancel() too closely and may have no default voice picked */
+const SS=window.speechSynthesis;let VOICE=null;
+function pickVoice(){try{const v=SS.getVoices().filter(x=>/^en/i.test(x.lang));const score=x=>(/premium/i.test(x.name)?100:0)+(/enhanced/i.test(x.name)?60:0)+(/en[-_]US/i.test(x.lang)?20:0)+(/\b(ava|zoe|evan|samantha|allison|susan|nicky)\b/i.test(x.name)?15:0)+(x.localService?5:0)-(/compact|eloquence|novelty|bad news|bells|bubbles|cellos|zarvox|trinoids|whisper|wobble|albert|organ|jester|superstar|grandma|grandpa|rocko|shelley|flo|reed|sandy/i.test(x.name)?200:0);VOICE=v.sort((a,b)=>score(b)-score(a))[0]||null}catch(e){}}
+if(SS){pickVoice();try{SS.onvoiceschanged=pickVoice}catch(e){}}
+function speak(t){
+  if(!SS){noVoice();return}
+  try{
+    const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=.9;u.pitch=1;u.volume=1;
+    const go=()=>{try{SS.resume();SS.speak(u)}catch(e){noVoice()}};
+    /* the first word is spoken straight from the tap, which unlocks speech on iPad; later ones wait a beat after cancel */
+    if(SS.speaking||SS.pending){SS.cancel();setTimeout(go,120)}else go();
+  }catch(e){noVoice()}
+}
+function noVoice(){const s=$('say');if(s&&!s.querySelector('.nv'))s.insertAdjacentHTML('beforeend','<small class="nv">Read-aloud isn’t available in this browser. Try Safari.</small>')}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+
+function start(i){lesson=LESSONS[i];step=0;strokes=[];cleared=null;if(typeof stopColoring==='function'){stopColoring();fills=[];hist=[];paintFills()}$('yay').classList.remove('on');show('draw');fit();setLetterNav();renderStep()}
+
+/* letters: jump to the previous or next letter (A ↔ B ↔ C …) */
+function letterIndex(d){const i=LESSONS.indexOf(lesson)+d;return LESSONS[i]&&LESSONS[i].letter?i:-1}
+function setLetterNav(){
+  const p=letterIndex(-1),n=letterIndex(1),isL=!!lesson.letter;
+  $('prevL').hidden=!isL||p<0;$('nextL').hidden=!isL||n<0;
+  if(p>=0)$('prevL').textContent='‹ '+LESSONS[p].letter;
+  if(n>=0)$('nextL').textContent=LESSONS[n].letter+' ›';
+  $('yayNext').hidden=!isL||n<0;
+  if(n>=0)$('yayNext').textContent='Next: '+LESSONS[n].letter;
+}
+$('prevL').onclick=()=>{const p=letterIndex(-1);if(p>=0)start(p)};
+$('nextL').onclick=()=>{const n=letterIndex(1);if(n>=0)start(n)};
+
+function renderStep(){
+  const S=lesson.steps,n=S.length;
+  $('say').innerHTML=`<small>${lesson.name} · step ${step+1} of ${n}</small>${S[step][0]}`;
+  $('dots').innerHTML=S.map((_,j)=>`<i class="${j<step?'past':j===step?'on':''}"></i>`).join('');
+  guide.classList.remove('hide');
+  guide.innerHTML=S.slice(0,step).map(s=>`<path class="done" d="${s[1]}"/>`).join('')+`<path class="now" id="now" d="${S[step][1]}"/><circle id="go" r="7" fill="#22b573" stroke="#fff" stroke-width="2.5"/>`+CRAYON;
+  try{const g=$('now').getPointAtLength(0);$('go').setAttribute('cx',g.x);$('go').setAttribute('cy',g.y)}catch(e){}
+  $('back').disabled=step===0;
+  $('next').textContent=step===n-1?'Done!':'Next';
+  playLine();
+  speak((lesson.letter&&step===0?`This is ${SAY(lesson.letter)}. `:'')+S[step][0]);
+}
+
+/* the crayon draws ONE line, then the Next button bounces and waits */
+const CRAYON=`<g id="crayon" style="opacity:0"><g transform="rotate(35)"><path d="M-2 -1 L-10 -24 H10 L2 -1 Z" fill="#b84a0a"/><rect x="-12" y="-112" width="24" height="90" rx="4" fill="#ff7a1a"/><rect x="-12" y="-46" width="24" height="9" fill="#b84a0a"/><rect x="-12" y="-98" width="24" height="9" fill="#b84a0a"/><rect x="-12" y="-112" width="7" height="90" rx="3" fill="#fff" opacity=".35"/></g></g>`;
+let anim=0;
+function playLine(){
+  cancelAnimationFrame(anim);
+  const p=$('now'),cr=$('crayon');if(!p)return;
+  const len=p.getTotalLength(),D=Math.max(1300,Math.min(2800,len*4)),t0=performance.now();
+  p.classList.remove('dash');p.style.strokeDasharray=len;p.style.strokeDashoffset=len;
+  $('next').classList.remove('ready');cr.style.opacity=1;
+  const tick=now=>{const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    p.style.strokeDashoffset=len*(1-e);const pt=p.getPointAtLength(len*e);cr.setAttribute('transform',`translate(${pt.x} ${pt.y})`);
+    if(k<1){anim=requestAnimationFrame(tick);return}
+    p.style.strokeDasharray='';p.style.strokeDashoffset='';p.classList.add('dash');cr.style.opacity=0;$('next').classList.add('ready')};
+  anim=requestAnimationFrame(tick);
+}
+
+function celebrate(colored){
+  if(colored){$('yay').classList.add('on');$('colorIt').textContent='Keep coloring';$('lines').textContent='Hide lines';speak('Beautiful, '+P().name+'! I love your colors!');return}
+  $('colorIt').textContent='Color it in!';
+  guide.classList.add('hide');$('lines').textContent='Show lines';
+  {const p=P();p.done=p.done||{};p.done[K(lesson)]=1;save();renderMenu()}
+  $('yay').classList.add('on');const NM=P().name;speak(lesson.letter?'Great job '+NM+'! You made the letter '+SAY(lesson.letter)+'!':'Great job '+NM+'! You drew '+(lesson.called||('a'+(/^[aeiou]/i.test(lesson.name)?'n ':' ')+lesson.name.toLowerCase()))+'!');
+  const r=$('board').getBoundingClientRect();
+  for(let k=0;k<18;k++){const s=document.createElement('div');s.className='star';
+    s.style.left=r.left+r.width/2-22+'px';s.style.top=r.top+r.height/2-22+'px';
+    s.style.background=COLORS[1+k%8];const a=k/18*Math.PI*2,d=160+Math.random()*180;
+    s.style.setProperty('--x',Math.cos(a)*d+'px');s.style.setProperty('--y',Math.sin(a)*d+'px');
+    document.body.appendChild(s);setTimeout(()=>s.remove(),1500)}
+}
+
+
+/* ---------- coloring: after a picture is done, tap a space to fill it, or color with the crayon ---------- */
+let coloring=false,tool='fill',fills=[],hist=[];
+const fcv=$('fillcv'),fctx=fcv.getContext('2d'),FR=600;fcv.width=fcv.height=FR;
+let maskData=null;
+function buildMask(){
+  const m=document.createElement('canvas');m.width=m.height=FR;const c=m.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,FR,FR);c.setTransform(FR/400,0,0,FR/400,0,0);
+  c.strokeStyle='#000';c.lineWidth=7;c.lineCap=c.lineJoin='round';
+  lesson.steps.forEach(st=>{try{c.stroke(new Path2D(st[1]))}catch(e){}});
+  maskData=c.getImageData(0,0,FR,FR).data;
+}
+function floodRegion(x,y){
+  x=Math.floor(x);y=Math.floor(y);if(!maskData||x<0||y<0||x>=FR||y>=FR)return null;
+  const N=FR*FR,reg=new Uint8Array(N),wall=i=>maskData[i*4]<128,start=y*FR+x;
+  if(wall(start))return null;
+  const st=[start];reg[start]=1;
+  while(st.length){const i=st.pop(),px=i%FR;
+    if(px>0){const j=i-1;if(!reg[j]&&!wall(j)){reg[j]=1;st.push(j)}}
+    if(px<FR-1){const j=i+1;if(!reg[j]&&!wall(j)){reg[j]=1;st.push(j)}}
+    if(i>=FR){const j=i-FR;if(!reg[j]&&!wall(j)){reg[j]=1;st.push(j)}}
+    if(i<N-FR){const j=i+FR;if(!reg[j]&&!wall(j)){reg[j]=1;st.push(j)}}}
+  return reg;
+}
+function paintFills(){
+  fctx.clearRect(0,0,FR,FR);if(!fills.length)return;
+  const img=fctx.createImageData(FR,FR),d=img.data;
+  for(const f of fills){const r=parseInt(f.c.slice(1,3),16),g=parseInt(f.c.slice(3,5),16),b=parseInt(f.c.slice(5,7),16);
+    for(let i=0;i<f.reg.length;i++)if(f.reg[i]){const k=i*4;d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255}}
+  fctx.putImageData(img,0,0);
+}
+function setTool(t){tool=t;$('tFill').classList.toggle('on',t==='fill');$('tCrayon').classList.toggle('on',t==='crayon')}
+$('tFill').onclick=()=>setTool('fill');$('tCrayon').onclick=()=>setTool('crayon');
+function startColoring(){
+  coloring=true;$('yay').classList.remove('on');cancelAnimationFrame(anim);buildMask();
+  guide.classList.remove('hide');guide.innerHTML=lesson.steps.map(st=>`<path class="ink" d="${st[1]}"/>`).join('');
+  $('say').innerHTML=`<small>${esc(lesson.name)} · coloring</small>Color it in! Tap a space to fill it.`;
+  $('dots').innerHTML='';$('ctools').hidden=false;$('back').disabled=true;
+  $('next').textContent='All done!';$('next').classList.remove('ready');setTool('fill');
+  speak('Color it in! Pick a color, then tap a space to fill it.');
+}
+function stopColoring(){coloring=false;$('ctools').hidden=true}
+$('colorIt').onclick=startColoring;
+$('next').onclick=()=>{if(coloring){celebrate(true);return}if(step<lesson.steps.length-1){step++;renderStep()}else celebrate()};
+$('back').onclick=()=>{if(step>0){step--;renderStep()}};
+$('speak').onclick=()=>{speak(lesson.steps[step][0]);playLine()};
+$('home').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}unpick();$('yay').classList.remove('on');show('menu')};
+$('again').onclick=()=>start(LESSONS.indexOf(lesson));
+$('newpic').onclick=$('home').onclick;
+$('yayNext').onclick=()=>{const n=letterIndex(1);if(n>=0)start(n)};
+$('lines').onclick=()=>{const h=guide.classList.toggle('hide');$('lines').textContent=h?'Show lines':'Hide lines'};
+$('undo').onclick=()=>{const last=hist.pop();if(last==='f'){fills.pop();paintFills()}else if(last==='s'){strokes.pop();redraw()}
+  else if(cleared){strokes=cleared.s;fills=cleared.f;hist=cleared.h;cleared=null;redraw();paintFills()}};
+$('clear').onclick=()=>{if(strokes.length||fills.length){cleared={s:strokes,f:fills,h:hist};strokes=[];fills=[];hist=[];redraw();paintFills()}};
+
+/* drawing: strokes kept in 400x400 paper units so resizing/rotating the iPad keeps the picture */
+function fit(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  if(!r.width)return;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/400;redraw()}
+const ro=new ResizeObserver(fit);ro.observe($('board'));
+function line(s){ctx.strokeStyle=ctx.fillStyle=s.c;ctx.lineWidth=s.w;ctx.lineCap=ctx.lineJoin='round';
+  const p=s.p;if(p.length===1){ctx.beginPath();ctx.arc(p[0][0],p[0][1],s.w/2,0,7);ctx.fill();return}
+  ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);
+  for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;ctx.quadraticCurveTo(p[i][0],p[i][1],mx,my)}
+  ctx.lineTo(p[p.length-1][0],p[p.length-1][1]);ctx.stroke()}
+function redraw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(scale,0,0,scale,0,0);strokes.forEach(line)}
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*400/r.height]};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();
+  if(coloring&&tool==='fill'){const q=pt(e),reg=floodRegion(q[0]*FR/400,q[1]*FR/400);if(reg){fills.push({reg,c:color});hist.push('f');cleared=null;paintFills()}return}
+  cv.setPointerCapture(e.pointerId);
+  cur={c:color,w:color==='#ffffff'?28:(coloring?16:10),p:[pt(e)]};strokes.push(cur);hist.push('s');cleared=null;line(cur)});
+cv.addEventListener('pointermove',e=>{if(!cur)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of evs){const q=pt(ev),l=cur.p[cur.p.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>1.2)cur.p.push(q)}
+  redraw()});
+const end=()=>{cur=null};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+document.addEventListener('touchmove',e=>{if(e.target===cv)e.preventDefault()},{passive:false});
+}
+</script>
+<script>
+/* save the app on this iPad so it opens with no internet */
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
